@@ -1,0 +1,2028 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Neon Drift — Midnight Arcade</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Inter and JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        midnight: {
+                            950: '#070a12',
+                            900: '#0b0f19',
+                            850: '#111827',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0b0f19;
+            background-image:
+                radial-gradient(circle at 15% 20%, rgba(236, 72, 153, 0.28), transparent 45%),
+                radial-gradient(circle at 85% 15%, rgba(56, 189, 248, 0.28), transparent 45%),
+                radial-gradient(circle at 50% 85%, rgba(250, 204, 21, 0.22), transparent 50%),
+                radial-gradient(circle at 20% 80%, rgba(168, 85, 247, 0.28), transparent 45%);
+            touch-action: manipulation;
+            overscroll-behavior: none;
+        }
+
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+
+        .neon-card {
+            box-shadow:
+                0 25px 60px -15px rgba(0, 0, 0, 0.65),
+                0 0 0 1px rgba(148, 163, 184, 0.1),
+                0 0 40px -12px rgba(6, 182, 212, 0.15);
+        }
+
+        .dpad-btn {
+            background: linear-gradient(145deg, rgba(30, 41, 59, 0.85), rgba(15, 23, 42, 0.95));
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+
+        .dpad-btn:active,
+        .dpad-btn.key-active {
+            transform: scale(0.92);
+            background: linear-gradient(145deg, rgba(6, 182, 212, 0.35), rgba(15, 23, 42, 0.95));
+            border-color: rgba(34, 211, 238, 0.85);
+            box-shadow: 0 0 18px rgba(34, 211, 238, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            color: #ecfeff;
+        }
+
+        .glow-text {
+            text-shadow: 0 0 20px rgba(34, 211, 238, 0.45);
+        }
+
+        /* Cinematic Opening Splash Animations */
+        @keyframes splashFadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(18px) scale(0.96);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        @keyframes splashPulseRing {
+            0%, 100% {
+                transform: scale(0.92);
+                opacity: 0.45;
+            }
+            50% {
+                transform: scale(1.08);
+                opacity: 0.85;
+            }
+        }
+
+        .splash-title {
+            animation: splashFadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            text-shadow:
+                0 0 24px rgba(34, 211, 238, 0.65),
+                0 0 54px rgba(168, 85, 247, 0.45);
+        }
+
+        .splash-ring {
+            animation: splashPulseRing 2.2s ease-in-out infinite;
+        }
+
+        @keyframes playerBadgeFlash {
+            0%, 100% {
+                opacity: 1;
+                box-shadow: 0 0 12px rgba(34, 211, 238, 0.45);
+            }
+            50% {
+                opacity: 0.72;
+                box-shadow: 0 0 22px rgba(236, 72, 153, 0.65);
+            }
+        }
+
+        .player-badge-flash {
+            animation: playerBadgeFlash 1.8s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="text-slate-100 min-h-screen flex flex-col items-center justify-center p-3 sm:p-5 select-none antialiased">
+
+    <!-- Cinematic Opening Splash Screen -->
+    <div id="splash-screen" class="fixed inset-0 z-50 bg-midnight-950 flex flex-col items-center justify-center p-6 text-center transition-opacity duration-500 cursor-pointer">
+        <!-- Ambient Glowing Ring -->
+        <div class="relative flex items-center justify-center mb-6">
+            <div class="splash-ring absolute w-40 h-40 rounded-full bg-gradient-to-tr from-cyan-500/30 via-purple-500/25 to-pink-500/30 blur-2xl"></div>
+            <div class="relative w-20 h-20 rounded-3xl bg-gradient-to-br from-cyan-400 via-indigo-500 to-pink-500 p-[2px] shadow-2xl shadow-cyan-500/30">
+                <div class="w-full h-full rounded-[22px] bg-midnight-950 flex items-center justify-center">
+                    <span class="text-4xl" aria-hidden="true">🐍</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Studio Tagline -->
+        <p class="text-[11px] font-mono uppercase tracking-[0.3em] text-cyan-300/80 mb-2">
+            DEEPANSHU PRESENTS
+        </p>
+
+        <!-- Main Game Title -->
+        <h1 class="splash-title text-4xl sm:text-5xl font-bold tracking-tight text-white mb-2">
+            NEON <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-emerald-400 to-pink-400">DRIFT</span>
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-400 mb-8 tracking-wide">
+            Happy Snake Adventure · 2027 Edition
+        </p>
+
+        <!-- Animated Loading Bar -->
+        <div class="w-full max-w-[240px] flex flex-col items-center gap-2.5">
+            <div class="w-full h-1.5 rounded-full bg-slate-800/90 overflow-hidden border border-slate-700/60">
+                <div id="splash-bar" class="h-full w-0 rounded-full bg-gradient-to-r from-cyan-400 via-emerald-400 to-pink-400 transition-all duration-150"></div>
+            </div>
+            <span id="splash-status" class="text-[11px] font-mono text-slate-400 tracking-wider">
+                Booting Arcade Engine...
+            </span>
+        </div>
+
+        <p class="mt-10 text-[10px] font-medium uppercase tracking-widest text-slate-500">
+            Tap or press any key to skip
+        </p>
+    </div>
+
+    <!-- Player Name Entry Modal (shown right after splash) -->
+    <div id="name-modal" class="fixed inset-0 z-40 bg-midnight-950/90 backdrop-blur-md flex items-center justify-center p-4 transition-opacity duration-300 opacity-0 pointer-events-none">
+        <div class="w-full max-w-xs bg-midnight-900 border border-slate-700/80 rounded-3xl p-6 text-center neon-card">
+            <span class="inline-block px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-500/35 text-cyan-300 text-[10px] font-semibold uppercase tracking-widest mb-3">
+                Welcome Player
+            </span>
+            <h2 class="text-2xl font-bold text-white mb-1 glow-text">Enter Your Name</h2>
+            <p class="text-xs text-slate-400 mb-5">Type your player name to begin your Neon Drift adventure.</p>
+            <form id="name-form" class="flex flex-col gap-3">
+                <input id="player-name-input" type="text" maxlength="16" autocomplete="off" placeholder="e.g. Ace, Nova, Deepanshu..."
+                    class="w-full px-4 py-3 rounded-2xl bg-midnight-950 border border-slate-700/80 focus:border-cyan-400 focus:outline-none text-sm font-semibold text-white placeholder-slate-500 text-center tracking-wide" />
+                <button type="submit"
+                    class="w-full py-3 rounded-2xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-bold text-sm tracking-wide shadow-lg shadow-cyan-500/25 transition-all active:scale-95 cursor-pointer">
+                    Continue
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main Game Container -->
+    <main class="w-full max-w-lg flex flex-col gap-3.5">
+
+        <!-- Header & Brand -->
+        <header class="flex items-center justify-between px-1">
+            <div class="flex items-center gap-2.5">
+                <div class="w-3 h-3 rounded-full bg-cyan-400 shadow-[0_0_12px_rgba(34,211,238,0.85)]"></div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-50 leading-none glow-text">
+                        NEON <span class="text-cyan-400">DRIFT</span>
+                    </h1>
+                    <p class="text-[11px] text-amber-300/90 font-medium tracking-wide mt-0.5">Happy Snake Adventure · Fun Edition</p>
+                </div>
+            </div>
+
+            <!-- Utility Toggles -->
+            <div class="flex items-center gap-2">
+                <!-- Leaderboard Toggle -->
+                <button id="btn-leaderboard" type="button" title="Leaderboard"
+                    class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-midnight-850 border border-slate-700/70 hover:border-amber-400/60 text-xs font-medium text-amber-300 transition-all active:scale-95 cursor-pointer">
+                    <span aria-hidden="true">🏆</span>
+                    <span class="hidden sm:inline">Top 5</span>
+                </button>
+
+                <!-- Wrap / Walls Mode Toggle -->
+                <button id="btn-mode" type="button" title="Toggle Wall Mode"
+                    class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-midnight-850 border border-slate-700/70 hover:border-cyan-500/50 text-xs font-medium text-slate-300 transition-all active:scale-95">
+                    <span id="mode-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    <span id="mode-label">Wrap</span>
+                </button>
+
+                <!-- Sound Toggle -->
+                <button id="btn-sound" type="button" title="Toggle Sound"
+                    class="p-2 rounded-xl bg-midnight-850 border border-slate-700/70 hover:border-cyan-500/50 text-slate-300 transition-all active:scale-95" aria-label="Toggle Sound">
+                    <!-- Volume On Icon -->
+                    <svg id="icon-sound-on" class="w-4 h-4 text-cyan-400 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.07 4.93a10 10 0 010 14.14"></path>
+                    </svg>
+                    <!-- Volume Off Icon -->
+                    <svg id="icon-sound-off" class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6"></path>
+                    </svg>
+                </button>
+
+                <!-- Pause Button -->
+                <button id="btn-pause" type="button" title="Pause (Space / P)"
+                    class="p-2 rounded-xl bg-midnight-850 border border-slate-700/70 hover:border-amber-400/50 text-slate-300 transition-all active:scale-95 disabled:opacity-40" aria-label="Pause Game" disabled>
+                    <svg id="icon-pause" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10 9v6m4-6v6"></path>
+                    </svg>
+                    <svg id="icon-play" class="w-4 h-4 hidden text-amber-400" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M8 5v14l11-7z"></path>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Stats Bar -->
+        <section class="grid grid-cols-3 gap-2.5">
+            <div class="bg-midnight-900/90 border border-slate-800/90 rounded-2xl px-3.5 py-2.5 flex flex-col">
+                <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Score</span>
+                <span id="score-val" class="font-mono tabular-nums text-xl sm:text-2xl font-bold text-cyan-400 leading-tight mt-0.5">0</span>
+            </div>
+            <div class="bg-midnight-900/90 border border-slate-800/90 rounded-2xl px-3.5 py-2.5 flex flex-col">
+                <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Best</span>
+                <span id="high-score-val" class="font-mono tabular-nums text-xl sm:text-2xl font-bold text-emerald-400 leading-tight mt-0.5">0</span>
+            </div>
+            <div class="bg-midnight-900/90 border border-slate-800/90 rounded-2xl px-3.5 py-2.5 flex flex-col">
+                <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Level</span>
+                <div class="flex items-baseline gap-1.5 mt-0.5">
+                    <span id="level-val" class="font-mono tabular-nums text-xl sm:text-2xl font-bold text-amber-400 leading-tight">1</span>
+                    <span id="speed-badge" class="text-[10px] font-mono text-slate-400">1.0x</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Canvas Arena Wrapper -->
+        <section class="relative w-full aspect-square bg-midnight-900 rounded-3xl overflow-hidden border border-slate-800/90 neon-card">
+            <canvas id="game-canvas" tabindex="0" class="w-full h-full outline-none"></canvas>
+
+            <!-- Start / Pause / Game Over Overlay -->
+            <div id="overlay" class="absolute inset-0 bg-midnight-950/80 backdrop-blur-md flex flex-col items-center justify-center p-5 text-center transition-opacity duration-200 z-10">
+                <!-- Flashing Player Name Badge (Top-Right across the 3 setup slides) -->
+                <div id="player-name-badge" class="hidden absolute top-3.5 right-3.5 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/50 text-cyan-200 text-[11px] font-mono font-semibold tracking-wide player-badge-flash">
+                    Player: <span id="player-name-text" class="text-white"></span>
+                </div>
+
+                <span id="overlay-badge" class="px-3 py-1 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-300 text-[11px] font-semibold uppercase tracking-widest mb-3">
+                    Let's Play!
+                </span>
+                <h2 id="overlay-title" class="text-2xl sm:text-3xl font-bold text-white tracking-tight mb-2 glow-text">
+                    Neon Drift
+                </h2>
+                <p id="overlay-subtitle" class="text-xs sm:text-sm text-slate-300 max-w-[260px] mb-5 leading-relaxed">
+                    Use your <span class="text-cyan-300 font-semibold">Arrow Keys</span> to gobble up glowing stars! Watch out for the walls and your tail.
+                </p>
+
+                <!-- Mode & Difficulty Selectors (Step-by-Step Wizard) -->
+                <div id="overlay-options" class="w-full max-w-[310px] flex flex-col gap-3 mb-5">
+                    <!-- Step Progress Dots -->
+                    <div id="wizard-dots" class="flex items-center justify-center gap-2">
+                        <span data-dot="1" class="h-1.5 w-6 rounded-full bg-cyan-400 transition-all"></span>
+                        <span data-dot="2" class="h-1.5 w-2 rounded-full bg-slate-700 transition-all"></span>
+                        <span data-dot="3" class="h-1.5 w-2 rounded-full bg-slate-700 transition-all"></span>
+                    </div>
+
+                    <!-- Step 1: Wall Type -->
+                    <div id="step-wall" class="flex flex-col gap-2">
+                        <span class="text-xs font-mono font-semibold uppercase tracking-widest text-cyan-300/90">Step 1 · Wall Type</span>
+                        <div class="grid grid-cols-2 gap-1.5 bg-midnight-900/90 border border-slate-700/70 rounded-2xl p-1.5">
+                            <button type="button" data-wall="wrap" class="wall-opt py-2.5 px-3 rounded-xl text-xs sm:text-[13px] font-semibold tracking-wide transition-all cursor-pointer text-slate-300">
+                                Wrap Edges
+                            </button>
+                            <button type="button" data-wall="walls" class="wall-opt py-2.5 px-3 rounded-xl text-xs sm:text-[13px] font-semibold tracking-wide transition-all cursor-pointer bg-rose-500/20 text-rose-300 border border-rose-500/40">
+                                Solid Walls
+                            </button>
+                            <button type="button" data-wall="bouncy" class="wall-opt py-2.5 px-3 rounded-xl text-xs sm:text-[13px] font-semibold tracking-wide transition-all cursor-pointer text-slate-300">
+                                Bouncy
+                            </button>
+                            <button type="button" data-wall="portal" class="wall-opt py-2.5 px-3 rounded-xl text-xs sm:text-[13px] font-semibold tracking-wide transition-all cursor-pointer text-slate-300">
+                                Portal
+                            </button>
+                            <button type="button" data-wall="maze" class="wall-opt py-2.5 px-3 rounded-xl text-xs sm:text-[13px] font-semibold tracking-wide transition-all cursor-pointer text-slate-300">
+                                Maze
+                            </button>
+                            <button type="button" data-wall="laser" class="wall-opt py-2.5 px-3 rounded-xl text-xs sm:text-[13px] font-semibold tracking-wide transition-all cursor-pointer text-slate-300">
+                                Laser
+                            </button>
+                            <button type="button" data-wall="breakable" class="wall-opt py-2.5 px-3 rounded-xl text-xs sm:text-[13px] font-semibold tracking-wide transition-all cursor-pointer text-slate-300">
+                                Breakable
+                            </button>
+                            <button type="button" data-wall="shrink" class="wall-opt py-2.5 px-3 rounded-xl text-xs sm:text-[13px] font-semibold tracking-wide transition-all cursor-pointer text-slate-300">
+                                Shrinking
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Speed -->
+                    <div id="step-speed" class="hidden flex-col gap-2">
+                        <span class="text-xs font-mono font-semibold uppercase tracking-widest text-cyan-300/90">Step 2 · Speed</span>
+                        <div class="grid grid-cols-3 gap-1.5 bg-midnight-900/90 border border-slate-700/70 rounded-2xl p-1.5">
+                            <button type="button" data-diff="easy" class="diff-opt py-2.5 px-2 rounded-xl text-xs sm:text-[13px] font-semibold tracking-wide transition-all cursor-pointer text-slate-300">
+                                Easy
+                            </button>
+                            <button type="button" data-diff="normal" class="diff-opt py-2.5 px-2 rounded-xl text-xs sm:text-[13px] font-semibold tracking-wide transition-all cursor-pointer bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+                                Normal
+                            </button>
+                            <button type="button" data-diff="hard" class="diff-opt py-2.5 px-2 rounded-xl text-xs sm:text-[13px] font-semibold tracking-wide transition-all cursor-pointer text-slate-300">
+                                Hard
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Step 3: Neon Type -->
+                    <div id="step-neon" class="hidden flex-col gap-2">
+                        <span class="text-xs font-mono font-semibold uppercase tracking-widest text-cyan-300/90">Step 3 · Neon Type</span>
+                        <div class="grid grid-cols-3 gap-1.5 bg-midnight-900/90 border border-slate-700/70 rounded-2xl p-1.5">
+                            <button type="button" data-neon="rainbow" class="neon-opt py-2.5 px-2 rounded-xl text-xs sm:text-[13px] font-semibold tracking-wide transition-all cursor-pointer bg-pink-500/20 text-pink-300 border border-pink-500/40">
+                                Rainbow
+                            </button>
+                            <button type="button" data-neon="cyber" class="neon-opt py-2.5 px-2 rounded-xl text-xs sm:text-[13px] font-semibold tracking-wide transition-all cursor-pointer text-slate-300">
+                                Cyber Blue
+                            </button>
+                            <button type="button" data-neon="solar" class="neon-opt py-2.5 px-2 rounded-xl text-xs sm:text-[13px] font-semibold tracking-wide transition-all cursor-pointer text-slate-300">
+                                Solar Gold
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Final Score Summary (shown on Game Over) -->
+                <div id="overlay-stats" class="hidden grid grid-cols-2 gap-3 w-full max-w-[220px] mb-4">
+                    <div class="bg-midnight-900/90 border border-slate-700/70 rounded-2xl p-2.5">
+                        <div class="text-[10px] uppercase tracking-wider text-slate-400">Score</div>
+                        <div id="final-score" class="font-mono text-xl font-bold text-cyan-400">0</div>
+                    </div>
+                    <div class="bg-midnight-900/90 border border-slate-700/70 rounded-2xl p-2.5">
+                        <div class="text-[10px] uppercase tracking-wider text-slate-400">Best</div>
+                        <div id="final-best" class="font-mono text-xl font-bold text-emerald-400">0</div>
+                    </div>
+                </div>
+
+                <!-- Mini Leaderboard (shown on Game Over) -->
+                <div id="overlay-leaderboard" class="hidden w-full max-w-[280px] bg-midnight-900/90 border border-slate-700/70 rounded-2xl p-3 mb-4 text-left">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[10px] font-mono font-semibold uppercase tracking-widest text-amber-300">🏆 Leaderboard · Top 5</span>
+                    </div>
+                    <div id="overlay-leaderboard-list" class="flex flex-col gap-1.5 text-xs"></div>
+                </div>
+
+                <div class="flex items-center gap-2.5">
+                    <button id="btn-back" type="button"
+                        class="hidden px-4 py-3 rounded-2xl bg-midnight-850 hover:bg-slate-800 border border-slate-700/80 text-slate-300 font-semibold text-sm transition-all active:scale-95 cursor-pointer">
+                        Back
+                    </button>
+                    <button id="btn-start" type="button"
+                        class="px-7 py-3 rounded-2xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-bold text-sm tracking-wide shadow-lg shadow-cyan-500/25 transition-all active:scale-95 cursor-pointer">
+                        Next
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- On-Screen Arrow Key Indicator / D-Pad -->
+        <section class="flex flex-col items-center gap-2 pt-1">
+            <button data-dir="up" type="button" aria-label="Up"
+                class="dpad-btn w-12 h-11 rounded-xl border border-slate-700/80 text-slate-300 flex items-center justify-center transition-all cursor-pointer">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"></path>
+                </svg>
+            </button>
+            <div class="flex items-center gap-2">
+                <button data-dir="left" type="button" aria-label="Left"
+                    class="dpad-btn w-12 h-11 rounded-xl border border-slate-700/80 text-slate-300 flex items-center justify-center transition-all cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path>
+                    </svg>
+                </button>
+                <button data-dir="down" type="button" aria-label="Down"
+                    class="dpad-btn w-12 h-11 rounded-xl border border-slate-700/80 text-slate-300 flex items-center justify-center transition-all cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </button>
+                <button data-dir="right" type="button" aria-label="Right"
+                    class="dpad-btn w-12 h-11 rounded-xl border border-slate-700/80 text-slate-300 flex items-center justify-center transition-all cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
+                    </svg>
+                </button>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1">
+                Arrow keys / WASD to steer &middot; Space to pause
+            </p>
+        </section>
+    </main>
+
+    <!-- Leaderboard Modal (accessible anytime from top bar) -->
+    <div id="leaderboard-modal" class="fixed inset-0 z-40 bg-midnight-950/85 backdrop-blur-md flex items-center justify-center p-4 transition-opacity duration-200 opacity-0 pointer-events-none">
+        <div class="w-full max-w-sm bg-midnight-900 border border-slate-700/80 rounded-3xl p-5 neon-card">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                        <span aria-hidden="true">🏆</span> Leaderboard
+                    </h2>
+                    <p class="text-[11px] text-slate-400">Top 5 runs saved on this device</p>
+                </div>
+                <button id="btn-close-leaderboard" type="button"
+                    class="p-2 rounded-xl bg-midnight-850 border border-slate-700/70 hover:border-slate-500 text-slate-300 text-xs font-semibold transition-all cursor-pointer">
+                    Close
+                </button>
+            </div>
+            <div id="modal-leaderboard-list" class="flex flex-col gap-2 text-xs"></div>
+        </div>
+    </div>
+
+    <script>
+        // --- Constants & Theme Colors ---
+        const GRID_SIZE = 20;
+        const STORAGE_KEY_HIGH = 'neon_drift_high_score_v1';
+        const STORAGE_KEY_MODE = 'neon_drift_wrap_walls_v1';
+        const STORAGE_KEY_DIFF = 'neon_drift_difficulty_v1';
+        const STORAGE_KEY_NEON = 'neon_drift_neon_type_v1';
+        const STORAGE_KEY_NAME = 'neon_drift_player_name_v1';
+        const STORAGE_KEY_LEADERBOARD = 'neon_drift_leaderboard_v1';
+
+        const WALL_MODES = {
+            wrap:      { label: 'Wrap Edges',  dot: 'bg-emerald-400', glow: 'rgba(52, 211, 153, 0.75)',  activeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' },
+            walls:     { label: 'Solid Walls', dot: 'bg-rose-400',    glow: 'rgba(244, 63, 94, 0.85)',   activeClass: 'bg-rose-500/20 text-rose-300 border-rose-500/40' },
+            bouncy:    { label: 'Bouncy',      dot: 'bg-sky-400',     glow: 'rgba(56, 189, 248, 0.85)',  activeClass: 'bg-sky-500/20 text-sky-300 border-sky-500/40' },
+            portal:    { label: 'Portal',      dot: 'bg-violet-400',  glow: 'rgba(167, 139, 250, 0.85)', activeClass: 'bg-violet-500/20 text-violet-300 border-violet-500/40' },
+            maze:      { label: 'Maze',        dot: 'bg-amber-400',   glow: 'rgba(251, 191, 36, 0.85)',  activeClass: 'bg-amber-500/20 text-amber-300 border-amber-500/40' },
+            laser:     { label: 'Laser',       dot: 'bg-lime-400',    glow: 'rgba(163, 230, 53, 0.85)',  activeClass: 'bg-lime-500/20 text-lime-300 border-lime-500/40' },
+            breakable: { label: 'Breakable',   dot: 'bg-orange-400',  glow: 'rgba(251, 146, 60, 0.85)',  activeClass: 'bg-orange-500/20 text-orange-300 border-orange-500/40' },
+            shrink:    { label: 'Shrinking',   dot: 'bg-pink-400',    glow: 'rgba(244, 114, 182, 0.85)', activeClass: 'bg-pink-500/20 text-pink-300 border-pink-500/40' }
+        };
+        const WALL_MODE_KEYS = Object.keys(WALL_MODES);
+
+        const NEON_THEMES = {
+            rainbow: {
+                label: 'Rainbow',
+                orbPrimary: '#ff6b9d',
+                orbBonus: '#fde047',
+                gridLine: 'rgba(192, 132, 252, 0.14)',
+                activeClass: 'bg-pink-500/20 text-pink-300 border-pink-500/40',
+                segmentColor: (i, isHead) => {
+                    const hue = (i * 22 + 190) % 360;
+                    return `hsl(${hue}, 92%, ${isHead ? 64 : 56}%)`;
+                }
+            },
+            cyber: {
+                label: 'Cyber Blue',
+                orbPrimary: '#e879f9',
+                orbBonus: '#38bdf8',
+                gridLine: 'rgba(56, 189, 248, 0.16)',
+                activeClass: 'bg-sky-500/20 text-sky-300 border-sky-500/40',
+                segmentColor: (i, isHead) => {
+                    const hue = 190 + (i % 6) * 8;
+                    return `hsl(${hue}, 96%, ${isHead ? 68 : 54}%)`;
+                }
+            },
+            solar: {
+                label: 'Solar Gold',
+                orbPrimary: '#4ade80',
+                orbBonus: '#fb7185',
+                gridLine: 'rgba(251, 191, 36, 0.14)',
+                activeClass: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+                segmentColor: (i, isHead) => {
+                    const hue = 25 + (i % 5) * 8;
+                    return `hsl(${hue}, 98%, ${isHead ? 66 : 54}%)`;
+                }
+            }
+        };
+
+        const DIFFICULTIES = {
+            easy:   { label: 'Easy',   baseInterval: 195, minInterval: 115, stepDrop: 8 },
+            normal: { label: 'Normal', baseInterval: 145, minInterval: 78,  stepDrop: 10 },
+            hard:   { label: 'Hard',   baseInterval: 100, minInterval: 55,  stepDrop: 7 }
+        };
+
+        const COLORS = {
+            bg: '#0f172a',
+            gridLine: 'rgba(192, 132, 252, 0.14)',
+            orbPrimary: '#ff6b9d',
+            orbBonus: '#fde047',
+            wrapGlow: 'rgba(52, 211, 153, 0.75)',
+            wallGlow: 'rgba(244, 63, 94, 0.85)'
+        };
+
+        // --- DOM References ---
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+
+        const scoreEl = document.getElementById('score-val');
+        const highScoreEl = document.getElementById('high-score-val');
+        const levelEl = document.getElementById('level-val');
+        const speedBadgeEl = document.getElementById('speed-badge');
+
+        const overlay = document.getElementById('overlay');
+        const overlayBadge = document.getElementById('overlay-badge');
+        const overlayTitle = document.getElementById('overlay-title');
+        const overlaySubtitle = document.getElementById('overlay-subtitle');
+        const overlayStats = document.getElementById('overlay-stats');
+        const finalScoreEl = document.getElementById('final-score');
+        const finalBestEl = document.getElementById('final-best');
+        const overlayLeaderboard = document.getElementById('overlay-leaderboard');
+        const overlayLeaderboardList = document.getElementById('overlay-leaderboard-list');
+
+        const btnLeaderboard = document.getElementById('btn-leaderboard');
+        const leaderboardModal = document.getElementById('leaderboard-modal');
+        const btnCloseLeaderboard = document.getElementById('btn-close-leaderboard');
+        const modalLeaderboardList = document.getElementById('modal-leaderboard-list');
+
+        const btnStart = document.getElementById('btn-start');
+        const btnBack = document.getElementById('btn-back');
+        const btnPause = document.getElementById('btn-pause');
+        const btnSound = document.getElementById('btn-sound');
+        const btnMode = document.getElementById('btn-mode');
+
+        const overlayOptions = document.getElementById('overlay-options');
+        const stepWallEl = document.getElementById('step-wall');
+        const stepSpeedEl = document.getElementById('step-speed');
+        const stepNeonEl = document.getElementById('step-neon');
+        const modeDot = document.getElementById('mode-dot');
+        const modeLabel = document.getElementById('mode-label');
+
+        const iconSoundOn = document.getElementById('icon-sound-on');
+        const iconSoundOff = document.getElementById('icon-sound-off');
+        const iconPause = document.getElementById('icon-pause');
+        const iconPlay = document.getElementById('icon-play');
+
+        const nameModal = document.getElementById('name-modal');
+        const nameForm = document.getElementById('name-form');
+        const playerNameInput = document.getElementById('player-name-input');
+        const playerNameBadge = document.getElementById('player-name-badge');
+        const playerNameText = document.getElementById('player-name-text');
+
+        // --- Generative Nature Soundscape & SFX Engine ---
+        const audio = {
+            ctx: null,
+            enabled: true,
+            musicTimer: null,
+            musicGain: null,
+            padTimer: null,
+            windSource: null,
+            isMusicPlaying: false,
+
+            // Bright, peaceful major pentatonic scale for soft water-drop / wind-chime notes
+            scale: [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66],
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) {
+                        this.ctx = new AudioCtx();
+                    }
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            },
+
+            startMusic() {
+                if (!this.enabled || this.isMusicPlaying) return;
+                this.init();
+                if (!this.ctx) return;
+
+                this.isMusicPlaying = true;
+                const now = this.ctx.currentTime;
+
+                this.musicGain = this.ctx.createGain();
+                this.musicGain.gain.setValueAtTime(0.0001, now);
+                this.musicGain.gain.linearRampToValueAtTime(0.18, now + 1.8);
+                this.musicGain.connect(this.ctx.destination);
+
+                // 1. Soft Breeze / Forest Wind (filtered gentle noise with slow sway)
+                const bufferSize = this.ctx.sampleRate * 3;
+                const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = noiseBuffer.getChannelData(0);
+                let lastOut = 0;
+                for (let i = 0; i < bufferSize; i++) {
+                    const white = Math.random() * 2 - 1;
+                    // Smooth brown/pink-ish noise for warm natural breeze
+                    data[i] = (lastOut + (0.04 * white)) / 1.04;
+                    lastOut = data[i];
+                    data[i] *= 2.8;
+                }
+
+                const wind = this.ctx.createBufferSource();
+                wind.buffer = noiseBuffer;
+                wind.loop = true;
+
+                const windFilter = this.ctx.createBiquadFilter();
+                windFilter.type = 'bandpass';
+                windFilter.frequency.setValueAtTime(420, now);
+                windFilter.Q.setValueAtTime(0.7, now);
+
+                const windLfo = this.ctx.createOscillator();
+                const windLfoGain = this.ctx.createGain();
+                windLfo.type = 'sine';
+                windLfo.frequency.setValueAtTime(0.12, now); // very slow breeze sway
+                windLfoGain.gain.setValueAtTime(160, now);
+                windLfo.connect(windLfoGain);
+                windLfoGain.connect(windFilter.frequency);
+                windLfo.start(now);
+
+                const windGain = this.ctx.createGain();
+                windGain.gain.setValueAtTime(0.28, now);
+
+                wind.connect(windFilter);
+                windFilter.connect(windGain);
+                windGain.connect(this.musicGain);
+                wind.start(now);
+                this.windSource = wind;
+
+                // 2. Gentle Forest Bird Chirps at random intervals
+                const scheduleBirdChirp = () => {
+                    if (!this.isMusicPlaying || !this.ctx || !this.enabled) return;
+                    const t = this.ctx.currentTime;
+                    const chirps = Math.random() < 0.5 ? 2 : 1;
+
+                    for (let i = 0; i < chirps; i++) {
+                        const start = t + i * 0.14;
+                        const osc = this.ctx.createOscillator();
+                        const g = this.ctx.createGain();
+                        const baseFreq = 1900 + Math.random() * 900;
+
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(baseFreq, start);
+                        osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.35, start + 0.06);
+                        osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.95, start + 0.11);
+
+                        g.gain.setValueAtTime(0.0001, start);
+                        g.gain.linearRampToValueAtTime(0.045, start + 0.02);
+                        g.gain.exponentialRampToValueAtTime(0.0001, start + 0.12);
+
+                        osc.connect(g);
+                        g.connect(this.musicGain);
+                        osc.start(start);
+                        osc.stop(start + 0.13);
+                    }
+
+                    this.padTimer = setTimeout(scheduleBirdChirp, 2600 + Math.random() * 3800);
+                };
+                this.padTimer = setTimeout(scheduleBirdChirp, 1200);
+
+                // 3. Peaceful Water Droplet / Wind Chime tones
+                const scheduleDrop = () => {
+                    if (!this.isMusicPlaying || !this.ctx || !this.enabled) return;
+                    const t = this.ctx.currentTime;
+                    const freq = this.scale[Math.floor(Math.random() * this.scale.length)];
+
+                    const osc = this.ctx.createOscillator();
+                    const g = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, t);
+
+                    g.gain.setValueAtTime(0.0001, t);
+                    g.gain.linearRampToValueAtTime(0.06, t + 0.02);
+                    g.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
+
+                    osc.connect(g);
+                    g.connect(this.musicGain);
+                    osc.start(t);
+                    osc.stop(t + 1.15);
+
+                    this.musicTimer = setTimeout(scheduleDrop, 900 + Math.random() * 1600);
+                };
+                this.musicTimer = setTimeout(scheduleDrop, 600);
+            },
+
+            stopMusic() {
+                this.isMusicPlaying = false;
+                if (this.musicTimer) {
+                    clearTimeout(this.musicTimer);
+                    this.musicTimer = null;
+                }
+                if (this.padTimer) {
+                    clearTimeout(this.padTimer);
+                    this.padTimer = null;
+                }
+                if (this.windSource) {
+                    try { this.windSource.stop(); } catch (e) {}
+                    this.windSource = null;
+                }
+                if (this.ctx && this.musicGain) {
+                    const now = this.ctx.currentTime;
+                    try {
+                        this.musicGain.gain.cancelScheduledValues(now);
+                        this.musicGain.gain.setValueAtTime(Math.max(0.0001, this.musicGain.gain.value), now);
+                        this.musicGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+                    } catch (e) {}
+                }
+            },
+
+            playTone(freqStart, freqEnd, duration, type = 'sine', volume = 0.08) {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc.type = type;
+                osc.frequency.setValueAtTime(freqStart, now);
+                osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
+
+                gain.gain.setValueAtTime(0.0001, now);
+                gain.gain.linearRampToValueAtTime(volume, now + 0.015);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                osc.start(now);
+                osc.stop(now + duration + 0.02);
+            },
+
+            eat(isBonus = false) {
+                if (isBonus) {
+                    this.playTone(523.25, 783.99, 0.18, 'triangle', 0.09);
+                    setTimeout(() => this.playTone(659.25, 1046.5, 0.22, 'sine', 0.07), 55);
+                } else {
+                    this.playTone(440, 660, 0.11, 'sine', 0.08);
+                }
+            },
+
+            levelUp() {
+                this.playTone(392, 523.25, 0.14, 'triangle', 0.08);
+                setTimeout(() => this.playTone(523.25, 783.99, 0.2, 'triangle', 0.08), 100);
+            },
+
+            gameOver() {
+                this.playTone(220, 110, 0.35, 'sawtooth', 0.06);
+            },
+
+            click() {
+                this.playTone(520, 420, 0.05, 'sine', 0.04);
+            }
+        };
+
+        // --- Game State ---
+        const game = {
+            status: 'idle', // 'idle' | 'playing' | 'paused' | 'gameover'
+            setupStep: 1,   // 1: Wall Type, 2: Speed, 3: Neon Type
+            playerName: '',
+            wrapWalls: false,
+            wallMode: 'walls',
+            obstacles: [],
+            laserSafe: true,
+            laserTimer: 0,
+            shrinkMargin: 0,
+            difficulty: 'normal',
+            neonType: 'rainbow',
+            score: 0,
+            highScore: 0,
+            level: 1,
+            orbsEaten: 0,
+
+            snake: [],
+            prevSnake: [],
+            dir: { x: 1, y: 0 },
+            nextDirQueue: [],
+
+            orb: { x: 14, y: 10, isBonus: false, pulse: 0 },
+            particles: [],
+            floatingTexts: [],
+            stars: [],
+            combo: 0,
+            lastEatTime: 0,
+
+            // Timing for smooth interpolation
+            lastFrameTime: 0,
+            stepAccumulator: 0,
+            stepInterval: 145, // ms per grid move (decreases as level rises)
+            canvasSize: 0,
+            cellSize: 0,
+            screenShake: 0
+        };
+
+        // --- Persistence Helpers ---
+        function loadPreferences() {
+            try {
+                const savedHigh = parseInt(localStorage.getItem(STORAGE_KEY_HIGH) || '0', 10);
+                game.highScore = Number.isFinite(savedHigh) ? savedHigh : 0;
+
+                const savedMode = localStorage.getItem(STORAGE_KEY_MODE);
+                if (savedMode !== null) {
+                    if (WALL_MODES[savedMode]) {
+                        game.wallMode = savedMode;
+                        game.wrapWalls = savedMode === 'wrap';
+                    } else {
+                        game.wrapWalls = savedMode === 'true';
+                        game.wallMode = game.wrapWalls ? 'wrap' : 'walls';
+                    }
+                }
+
+                const savedDiff = localStorage.getItem(STORAGE_KEY_DIFF);
+                if (savedDiff && DIFFICULTIES[savedDiff]) {
+                    game.difficulty = savedDiff;
+                }
+
+                const savedNeon = localStorage.getItem(STORAGE_KEY_NEON);
+                if (savedNeon && NEON_THEMES[savedNeon]) {
+                    game.neonType = savedNeon;
+                }
+
+                const savedName = localStorage.getItem(STORAGE_KEY_NAME);
+                if (savedName) {
+                    game.playerName = savedName;
+                }
+            } catch (e) {
+                game.highScore = 0;
+            }
+            highScoreEl.textContent = game.highScore;
+            updateModeUI();
+            updateDifficultyUI();
+            updateNeonUI();
+            updatePlayerNameUI();
+        }
+
+        function saveHighScore() {
+            try {
+                localStorage.setItem(STORAGE_KEY_HIGH, String(game.highScore));
+            } catch (e) {}
+        }
+
+        function updatePlayerNameUI() {
+            if (!playerNameBadge || !playerNameText) return;
+            if (game.playerName) {
+                playerNameText.textContent = game.playerName;
+                playerNameBadge.classList.remove('hidden');
+            } else {
+                playerNameBadge.classList.add('hidden');
+            }
+        }
+
+        function loadLeaderboard() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_LEADERBOARD);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveToLeaderboard(name, score, level, wallMode) {
+            if (score <= 0) return loadLeaderboard();
+            const list = loadLeaderboard();
+            const entry = {
+                name: (name || 'Player').slice(0, 16),
+                score,
+                level,
+                mode: (WALL_MODES[wallMode] && WALL_MODES[wallMode].label) || 'Walls',
+                ts: Date.now()
+            };
+            list.push(entry);
+            list.sort((a, b) => b.score - a.score || b.level - a.level);
+            const top5 = list.slice(0, 5);
+            try {
+                localStorage.setItem(STORAGE_KEY_LEADERBOARD, JSON.stringify(top5));
+            } catch (e) {}
+            return top5;
+        }
+
+        function renderLeaderboardList(container, entries, highlightName = '') {
+            if (!container) return;
+            if (!entries || entries.length === 0) {
+                container.innerHTML = '<div class="text-center text-slate-400 py-3">No scores yet. Be the first!</div>';
+                return;
+            }
+            const medals = ['🥇', '🥈', '🥉', '4.', '5.'];
+            container.innerHTML = entries.map((item, idx) => {
+                const isYou = highlightName && item.name === highlightName && idx === entries.findIndex(e => e.name === highlightName && e.score === game.score);
+                return `
+                    <div class="flex items-center justify-between px-2.5 py-1.5 rounded-xl border ${isYou ? 'bg-cyan-500/15 border-cyan-400/50 text-white' : 'bg-midnight-950/60 border-slate-800/80 text-slate-200'}">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="font-mono text-xs w-5 text-center">${medals[idx] || (idx + 1) + '.'}</span>
+                            <span class="font-semibold truncate">${item.name.replace(/</g, '&lt;')}</span>
+                            <span class="text-[10px] text-slate-400 font-mono hidden sm:inline">L${item.level} · ${item.mode}</span>
+                        </div>
+                        <span class="font-mono font-bold text-amber-300 ml-2">${item.score}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateModeUI() {
+            const cfg = WALL_MODES[game.wallMode] || WALL_MODES.walls;
+            modeDot.className = `w-2 h-2 rounded-full ${cfg.dot}`;
+            modeLabel.textContent = cfg.label;
+            document.querySelectorAll('.wall-opt').forEach(btn => {
+                const mode = btn.dataset.wall;
+                const active = mode === game.wallMode;
+                if (active && WALL_MODES[mode]) {
+                    btn.className = `wall-opt py-2.5 px-3 rounded-xl text-xs sm:text-[13px] font-semibold tracking-wide transition-all cursor-pointer border ${WALL_MODES[mode].activeClass}`;
+                } else {
+                    btn.className = 'wall-opt py-2.5 px-3 rounded-xl text-xs sm:text-[13px] font-semibold tracking-wide transition-all cursor-pointer text-slate-300 border border-transparent hover:text-white';
+                }
+            });
+        }
+
+        function updateDifficultyUI() {
+            document.querySelectorAll('.diff-opt').forEach(btn => {
+                const active = btn.dataset.diff === game.difficulty;
+                if (active) {
+                    btn.className = 'diff-opt py-2.5 px-2 rounded-xl text-xs sm:text-[13px] font-semibold tracking-wide transition-all cursor-pointer bg-cyan-500/20 text-cyan-300 border border-cyan-500/40';
+                } else {
+                    btn.className = 'diff-opt py-2.5 px-2 rounded-xl text-xs sm:text-[13px] font-semibold tracking-wide transition-all cursor-pointer text-slate-300 border border-transparent hover:text-white';
+                }
+            });
+        }
+
+        function updateWizardUI() {
+            if (!stepWallEl || !stepSpeedEl || !stepNeonEl) return;
+
+            stepWallEl.classList.toggle('hidden', game.setupStep !== 1);
+            stepWallEl.classList.toggle('flex', game.setupStep === 1);
+
+            stepSpeedEl.classList.toggle('hidden', game.setupStep !== 2);
+            stepSpeedEl.classList.toggle('flex', game.setupStep === 2);
+
+            stepNeonEl.classList.toggle('hidden', game.setupStep !== 3);
+            stepNeonEl.classList.toggle('flex', game.setupStep === 3);
+
+            document.querySelectorAll('#wizard-dots [data-dot]').forEach(dot => {
+                const n = Number(dot.dataset.dot);
+                if (n === game.setupStep) {
+                    dot.className = 'h-1.5 w-6 rounded-full bg-cyan-400 transition-all';
+                } else if (n < game.setupStep) {
+                    dot.className = 'h-1.5 w-2 rounded-full bg-emerald-400 transition-all';
+                } else {
+                    dot.className = 'h-1.5 w-2 rounded-full bg-slate-700 transition-all';
+                }
+            });
+
+            if (game.status === 'idle') {
+                overlayOptions.classList.remove('hidden');
+                btnBack.classList.toggle('hidden', game.setupStep === 1);
+                btnStart.textContent = game.setupStep < 3 ? 'Next' : 'Start Game';
+                updatePlayerNameUI();
+            } else {
+                if (playerNameBadge) playerNameBadge.classList.add('hidden');
+            }
+        }
+
+        function updateNeonUI() {
+            const theme = NEON_THEMES[game.neonType] || NEON_THEMES.rainbow;
+            COLORS.gridLine = theme.gridLine;
+            COLORS.orbPrimary = theme.orbPrimary;
+            COLORS.orbBonus = theme.orbBonus;
+
+            document.querySelectorAll('.neon-opt').forEach(btn => {
+                const active = btn.dataset.neon === game.neonType;
+                if (active) {
+                    btn.className = `neon-opt py-2.5 px-2 rounded-xl text-xs sm:text-[13px] font-semibold tracking-wide transition-all cursor-pointer border ${theme.activeClass}`;
+                } else {
+                    btn.className = 'neon-opt py-2.5 px-2 rounded-xl text-xs sm:text-[13px] font-semibold tracking-wide transition-all cursor-pointer text-slate-300 border border-transparent hover:text-white';
+                }
+            });
+        }
+
+        // --- Canvas Resizing ---
+        function resizeCanvas() {
+            const container = canvas.parentElement;
+            if (!container) return;
+            const rect = container.getBoundingClientRect();
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const size = Math.floor(Math.min(rect.width, rect.height));
+            if (size <= 0) return;
+
+            canvas.width = size * dpr;
+            canvas.height = size * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            game.canvasSize = size;
+            game.cellSize = size / GRID_SIZE;
+            render(1);
+        }
+
+        // --- Helper Spawners & Input Queue ---
+        function spawnOrb() {
+            const freeCells = [];
+            const minC = game.shrinkMargin;
+            const maxC = GRID_SIZE - 1 - game.shrinkMargin;
+            for (let x = minC; x <= maxC; x++) {
+                for (let y = minC; y <= maxC; y++) {
+                    const occupied = game.snake.some(seg => seg.x === x && seg.y === y);
+                    const blocked = game.obstacles.some(obs => obs.x === x && obs.y === y);
+                    if (!occupied && !blocked) freeCells.push({ x, y });
+                }
+            }
+            if (freeCells.length === 0) {
+                triggerGameOver(true);
+                return;
+            }
+            const pick = freeCells[Math.floor(Math.random() * freeCells.length)];
+            game.orb = {
+                x: pick.x,
+                y: pick.y,
+                isBonus: Math.random() < 0.22,
+                pulse: 0
+            };
+        }
+
+        function spawnParticles(gridX, gridY, color, count = 18) {
+            const cx = (gridX + 0.5) * game.cellSize;
+            const cy = (gridY + 0.5) * game.cellSize;
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 1.2 + Math.random() * 3.6;
+                game.particles.push({
+                    x: cx,
+                    y: cy,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    radius: 2 + Math.random() * 3.2,
+                    color: i % 3 === 0 ? `hsl(${Math.floor(Math.random() * 360)}, 95%, 65%)` : color,
+                    alpha: 1,
+                    decay: 0.02 + Math.random() * 0.025
+                });
+            }
+        }
+
+        function spawnFloatingText(gridX, gridY, text, color) {
+            game.floatingTexts.push({
+                x: (gridX + 0.5) * game.cellSize,
+                y: (gridY + 0.2) * game.cellSize,
+                vy: -0.9,
+                text,
+                color,
+                alpha: 1
+            });
+        }
+
+        function queueDirection(vec) {
+            if (!vec) return;
+            const last = game.nextDirQueue.length > 0
+                ? game.nextDirQueue[game.nextDirQueue.length - 1]
+                : game.dir;
+            // Prevent 180-degree reversal or duplicate direction
+            if ((vec.x === -last.x && vec.y === -last.y) || (vec.x === last.x && vec.y === last.y)) {
+                return;
+            }
+            if (game.nextDirQueue.length < 2) {
+                game.nextDirQueue.push(vec);
+            }
+
+            // Instant response: if we are mid-tick and the queue only has this fresh turn,
+            // execute the step immediately so the snake turns right when you press the key.
+            if (
+                game.status === 'playing' &&
+                game.nextDirQueue.length === 1 &&
+                game.stepAccumulator > game.stepInterval * 0.25
+            ) {
+                game.stepAccumulator = 0;
+                step();
+                render(0);
+            }
+        }
+
+        // --- Core Game Logic ---
+        function updateStatsUI() {
+            scoreEl.textContent = game.score;
+            highScoreEl.textContent = game.highScore;
+            levelEl.textContent = game.level;
+            const diffCfg = DIFFICULTIES[game.difficulty] || DIFFICULTIES.normal;
+            const speedMult = (diffCfg.baseInterval / game.stepInterval).toFixed(1);
+            speedBadgeEl.textContent = `${diffCfg.label} · ${speedMult}x`;
+        }
+
+        function resetGame() {
+            const diffCfg = DIFFICULTIES[game.difficulty] || DIFFICULTIES.normal;
+            game.score = 0;
+            game.level = 1;
+            game.orbsEaten = 0;
+            game.stepInterval = diffCfg.baseInterval;
+            game.stepAccumulator = 0;
+            game.screenShake = 0;
+            game.laserSafe = true;
+            game.laserTimer = 0;
+            game.shrinkMargin = 0;
+
+            if (game.wallMode === 'maze') {
+                game.obstacles = [
+                    { x: 5, y: 5 }, { x: 6, y: 5 }, { x: 5, y: 6 },
+                    { x: 14, y: 5 }, { x: 13, y: 5 }, { x: 14, y: 6 },
+                    { x: 5, y: 14 }, { x: 6, y: 14 }, { x: 5, y: 13 },
+                    { x: 14, y: 14 }, { x: 13, y: 14 }, { x: 14, y: 13 }
+                ];
+            } else {
+                game.obstacles = [];
+            }
+
+            const startX = Math.floor(GRID_SIZE / 2) - 1;
+            const startY = Math.floor(GRID_SIZE / 2);
+            game.snake = [
+                { x: startX, y: startY },
+                { x: startX - 1, y: startY },
+                { x: startX - 2, y: startY }
+            ];
+            game.prevSnake = game.snake.map(s => ({ ...s }));
+            game.dir = { x: 1, y: 0 };
+            game.nextDirQueue = [];
+            game.particles = [];
+            game.floatingTexts = [];
+            game.combo = 0;
+            game.lastEatTime = 0;
+
+            if (game.stars.length === 0) {
+                for (let i = 0; i < 28; i++) {
+                    game.stars.push({
+                        x: Math.random(),
+                        y: Math.random(),
+                        r: 0.7 + Math.random() * 1.4,
+                        speed: 0.00004 + Math.random() * 0.00008,
+                        phase: Math.random() * Math.PI * 2
+                    });
+                }
+            }
+
+            spawnOrb();
+            updateStatsUI();
+        }
+
+        function step() {
+            if (game.nextDirQueue.length > 0) {
+                game.dir = game.nextDirQueue.shift();
+            }
+
+            // Snapshot previous positions for smooth interpolation
+            game.prevSnake = game.snake.map(seg => ({ x: seg.x, y: seg.y }));
+
+            let nextX = game.snake[0].x + game.dir.x;
+            let nextY = game.snake[0].y + game.dir.y;
+            const minC = game.shrinkMargin;
+            const maxC = GRID_SIZE - 1 - game.shrinkMargin;
+            const outOfBounds = nextX < minC || nextX > maxC || nextY < minC || nextY > maxC;
+
+            // Handle all 8 Wall Modes
+            if (outOfBounds) {
+                if (game.wallMode === 'wrap' || (game.wallMode === 'laser' && game.laserSafe)) {
+                    if (nextX < minC) nextX = maxC;
+                    else if (nextX > maxC) nextX = minC;
+                    if (nextY < minC) nextY = maxC;
+                    else if (nextY > maxC) nextY = minC;
+                } else if (game.wallMode === 'portal') {
+                    nextX = GRID_SIZE - 1 - Math.max(0, Math.min(GRID_SIZE - 1, nextX));
+                    nextY = GRID_SIZE - 1 - Math.max(0, Math.min(GRID_SIZE - 1, nextY));
+                    spawnParticles(nextX, nextY, '#a78bfa', 14);
+                } else if (game.wallMode === 'bouncy') {
+                    // Gently turn along the edge instead of ending the game
+                    if (game.dir.x !== 0) {
+                        game.dir = game.snake[0].y > GRID_SIZE / 2 ? { x: 0, y: -1 } : { x: 0, y: 1 };
+                    } else {
+                        game.dir = game.snake[0].x > GRID_SIZE / 2 ? { x: -1, y: 0 } : { x: 1, y: 0 };
+                    }
+                    nextX = Math.max(minC, Math.min(maxC, game.snake[0].x + game.dir.x));
+                    nextY = Math.max(minC, Math.min(maxC, game.snake[0].y + game.dir.y));
+                    spawnFloatingText(nextX, nextY, 'BOING!', '#38bdf8');
+                } else if (game.wallMode === 'breakable' && game.combo >= 2) {
+                    game.combo = 1;
+                    if (nextX < minC) nextX = maxC;
+                    else if (nextX > maxC) nextX = minC;
+                    if (nextY < minC) nextY = maxC;
+                    else if (nextY > maxC) nextY = minC;
+                    spawnParticles(nextX, nextY, '#fb923c', 22);
+                    spawnFloatingText(nextX, nextY, 'SMASH!', '#fb923c');
+                    audio.levelUp();
+                } else {
+                    triggerGameOver(false);
+                    return;
+                }
+            }
+
+            // Maze obstacle collision check
+            if (game.obstacles.some(obs => obs.x === nextX && obs.y === nextY)) {
+                triggerGameOver(false);
+                return;
+            }
+
+            // Self collision check
+            const hitSelf = game.snake.some(seg => seg.x === nextX && seg.y === nextY);
+            if (hitSelf) {
+                triggerGameOver(false);
+                return;
+            }
+
+            const newHead = { x: nextX, y: nextY };
+            game.snake.unshift(newHead);
+
+            // Check Orb pickup
+            if (nextX === game.orb.x && nextY === game.orb.y) {
+                const isBonus = game.orb.isBonus;
+                const nowMs = performance.now();
+                if (nowMs - game.lastEatTime < 3500) {
+                    game.combo = Math.min(5, game.combo + 1);
+                } else {
+                    game.combo = 1;
+                }
+                game.lastEatTime = nowMs;
+
+                const basePoints = isBonus ? 30 : 10;
+                const points = basePoints * game.combo;
+                game.score += points;
+                game.orbsEaten += 1;
+
+                const cheers = isBonus
+                    ? ['SUPER!', 'BONUS!', 'JACKPOT!', 'BRILLIANT!']
+                    : ['YUMMY!', 'AWESOME!', 'COOL!', 'NICE!'];
+                const baseCheer = cheers[Math.floor(Math.random() * cheers.length)];
+                const cheer = game.combo > 1 ? `${baseCheer} x${game.combo} (+${points})` : `${baseCheer} +${points}`;
+                const orbColor = isBonus ? COLORS.orbBonus : COLORS.orbPrimary;
+
+                spawnParticles(nextX, nextY, orbColor, isBonus ? 26 : 16);
+                spawnFloatingText(nextX, nextY, cheer, orbColor);
+                audio.eat(isBonus);
+
+                // Level up every 5 orbs
+                const newLevel = Math.floor(game.orbsEaten / 5) + 1;
+                if (newLevel > game.level) {
+                    game.level = newLevel;
+                    const diffCfg = DIFFICULTIES[game.difficulty] || DIFFICULTIES.normal;
+                    game.stepInterval = Math.max(
+                        diffCfg.minInterval,
+                        diffCfg.baseInterval - (game.level - 1) * diffCfg.stepDrop
+                    );
+                    if (game.wallMode === 'shrink' && game.shrinkMargin < 4) {
+                        game.shrinkMargin += 1;
+                        spawnFloatingText(nextX, nextY - 1.1, 'WALLS CLOSING!', '#f87171');
+                        const minC = game.shrinkMargin;
+                        const maxC = GRID_SIZE - 1 - game.shrinkMargin;
+                        if (game.orb && (game.orb.x < minC || game.orb.x > maxC || game.orb.y < minC || game.orb.y > maxC)) {
+                            spawnOrb();
+                        }
+                    }
+                    spawnFloatingText(nextX, nextY - 0.6, `LEVEL ${game.level}!`, '#34d399');
+                    audio.levelUp();
+                }
+
+                if (game.score > game.highScore) {
+                    game.highScore = game.score;
+                    saveHighScore();
+                }
+
+                updateStatsUI();
+                spawnOrb();
+            } else {
+                game.snake.pop();
+            }
+        }
+
+        // --- Overlays & State Transitions ---
+        function startGame() {
+            audio.init();
+            audio.click();
+            resetGame();
+            game.status = 'playing';
+            audio.startMusic();
+            overlay.classList.add('opacity-0', 'pointer-events-none');
+            btnPause.disabled = false;
+            iconPause.classList.remove('hidden');
+            iconPlay.classList.add('hidden');
+            game.lastFrameTime = performance.now();
+        }
+
+        function togglePause() {
+            if (game.status === 'playing') {
+                game.status = 'paused';
+                audio.stopMusic();
+                audio.click();
+                iconPause.classList.add('hidden');
+                iconPlay.classList.remove('hidden');
+
+                overlayBadge.textContent = 'Paused';
+                overlayBadge.className = 'px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[11px] font-semibold uppercase tracking-widest mb-3';
+                overlayTitle.textContent = 'Taking a breather';
+                overlaySubtitle.textContent = 'Press Space, P, or tap Resume whenever you are ready to keep drifting.';
+                overlayOptions.classList.add('hidden');
+                overlayStats.classList.add('hidden');
+                if (overlayLeaderboard) overlayLeaderboard.classList.add('hidden');
+                btnBack.classList.add('hidden');
+                btnStart.textContent = 'Resume';
+                overlay.classList.remove('opacity-0', 'pointer-events-none');
+            } else if (game.status === 'paused') {
+                game.status = 'playing';
+                audio.startMusic();
+                audio.click();
+                iconPause.classList.remove('hidden');
+                iconPlay.classList.add('hidden');
+                overlay.classList.add('opacity-0', 'pointer-events-none');
+                game.lastFrameTime = performance.now();
+            }
+        }
+
+        function triggerGameOver(victory = false) {
+            game.status = 'gameover';
+            audio.stopMusic();
+            game.screenShake = 10;
+            btnPause.disabled = true;
+            audio.gameOver();
+
+            const head = game.snake[0];
+            if (head) {
+                spawnParticles(head.x, head.y, '#f43f5e', 28);
+            }
+
+            const pName = game.playerName || 'Player';
+            if (playerNameBadge && playerNameText) {
+                playerNameText.textContent = pName;
+                playerNameBadge.classList.remove('hidden');
+            }
+
+            overlayBadge.textContent = victory ? `Superstar ${pName}!` : `Great Try, ${pName}!`;
+            overlayBadge.className = victory
+                ? 'px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[11px] font-semibold uppercase tracking-widest mb-3 player-badge-flash'
+                : 'px-3 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[11px] font-semibold uppercase tracking-widest mb-3 player-badge-flash';
+
+            overlayTitle.textContent = victory ? `You Won, ${pName}!` : `Awesome Run, ${pName}!`;
+            overlaySubtitle.textContent = game.score >= game.highScore && game.score > 0
+                ? `NEW HIGH SCORE, ${pName}! You are amazing!`
+                : `So close, ${pName}! Tap Play Again to beat your best score!`;
+
+            overlayOptions.classList.add('hidden');
+            finalScoreEl.textContent = game.score;
+            finalBestEl.textContent = game.highScore;
+            overlayStats.classList.remove('hidden');
+
+            const top5 = saveToLeaderboard(pName, game.score, game.level, game.wallMode);
+            if (overlayLeaderboard && overlayLeaderboardList) {
+                renderLeaderboardList(overlayLeaderboardList, top5, pName);
+                overlayLeaderboard.classList.remove('hidden');
+            }
+
+            btnBack.textContent = 'Change Setup';
+            btnBack.classList.remove('hidden');
+            btnStart.textContent = 'Play Again!';
+            overlay.classList.remove('opacity-0', 'pointer-events-none');
+        }
+
+        // --- Rendering Helpers ---
+        function lerp(a, b, t) {
+            return a + (b - a) * t;
+        }
+
+        function drawRoundedRect(x, y, w, h, r) {
+            ctx.beginPath();
+            ctx.roundRect(x, y, w, h, r);
+            ctx.closePath();
+        }
+
+        function render(alpha) {
+            const size = game.canvasSize;
+            const cs = game.cellSize;
+            if (!size || !cs) return;
+
+            ctx.save();
+
+            // Subtle screen shake on impact
+            if (game.screenShake > 0.2) {
+                const sx = (Math.random() - 0.5) * game.screenShake;
+                const sy = (Math.random() - 0.5) * game.screenShake;
+                ctx.translate(sx, sy);
+                game.screenShake *= 0.85;
+            } else {
+                game.screenShake = 0;
+            }
+
+            // Background fill — cheerful, kid-friendly theme per level!
+            const levelThemes = [
+                { top: '#1e3a5f', bottom: '#2e1065', grid: 'rgba(125, 211, 252, 0.16)', star: 'rgba(253, 224, 71, 0.65)' }, // Level 1: Starry Sky
+                { top: '#115e59', bottom: '#1e3a8a', grid: 'rgba(110, 231, 183, 0.16)', star: 'rgba(167, 243, 208, 0.7)' }, // Level 2: Mint Meadow
+                { top: '#701a75', bottom: '#1e3a8a', grid: 'rgba(249, 168, 212, 0.16)', star: 'rgba(251, 207, 232, 0.7)' }, // Level 3: Cotton Candy
+                { top: '#9a3412', bottom: '#581c87', grid: 'rgba(253, 186, 116, 0.16)', star: 'rgba(254, 240, 138, 0.7)' }, // Level 4: Peachy Sunset
+                { top: '#0c4a6e', bottom: '#155e75', grid: 'rgba(103, 232, 249, 0.18)', star: 'rgba(224, 242, 254, 0.75)' }, // Level 5: Bubblegum Ocean
+                { top: '#4c1d95', bottom: '#831843', grid: 'rgba(216, 180, 254, 0.18)', star: 'rgba(253, 224, 71, 0.75)' }  // Level 6: Magic Lavender
+            ];
+            const lt = levelThemes[(game.level - 1) % levelThemes.length];
+            const bgGrad = ctx.createLinearGradient(0, 0, size, size);
+            bgGrad.addColorStop(0, lt.top);
+            bgGrad.addColorStop(1, lt.bottom);
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, size, size);
+
+            // Soft grid lines matched to the level theme
+            ctx.strokeStyle = lt.grid;
+            ctx.lineWidth = 1;
+            for (let i = 1; i < GRID_SIZE; i++) {
+                const pos = i * cs;
+                ctx.beginPath();
+                ctx.moveTo(pos, 0);
+                ctx.lineTo(pos, size);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(0, pos);
+                ctx.lineTo(size, pos);
+                ctx.stroke();
+            }
+
+            // Drifting cheerful twinkling stars
+            const starTime = performance.now() * 0.002;
+            ctx.fillStyle = lt.star;
+            for (let i = 0; i < game.stars.length; i++) {
+                const s = game.stars[i];
+                s.y = (s.y + s.speed * 16) % 1;
+                const twinkle = 0.4 + 0.6 * Math.abs(Math.sin(starTime + s.phase));
+                ctx.globalAlpha = twinkle * 0.6;
+                ctx.beginPath();
+                ctx.arc(s.x * size, s.y * size, s.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+            // Subtle border indicator for active Wall Mode
+            const wallCfg = WALL_MODES[game.wallMode] || WALL_MODES.walls;
+            const mPx = game.shrinkMargin * cs;
+            const innerSize = size - mPx * 2;
+            if (game.wallMode === 'laser') {
+                ctx.strokeStyle = game.laserSafe ? 'rgba(52, 211, 153, 0.85)' : 'rgba(244, 63, 94, 0.95)';
+            } else {
+                ctx.strokeStyle = wallCfg.glow;
+            }
+            ctx.lineWidth = game.wallMode === 'wrap' ? 2 : 4;
+            ctx.strokeRect(mPx + 1, mPx + 1, innerSize - 2, innerSize - 2);
+
+            // Draw shrinking outer zone tint
+            if (game.shrinkMargin > 0) {
+                ctx.fillStyle = 'rgba(244, 63, 94, 0.14)';
+                ctx.fillRect(0, 0, size, mPx);
+                ctx.fillRect(0, size - mPx, size, mPx);
+                ctx.fillRect(0, mPx, mPx, innerSize);
+                ctx.fillRect(size - mPx, mPx, mPx, innerSize);
+            }
+
+            // Draw Maze obstacles
+            if (game.obstacles.length > 0) {
+                ctx.save();
+                ctx.shadowColor = '#fbbf24';
+                ctx.shadowBlur = 10;
+                ctx.fillStyle = 'rgba(251, 191, 36, 0.85)';
+                for (let i = 0; i < game.obstacles.length; i++) {
+                    const obs = game.obstacles[i];
+                    drawRoundedRect(obs.x * cs + 2, obs.y * cs + 2, cs - 4, cs - 4, 5);
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+
+            // Draw pulsing Orb
+            if (game.orb) {
+                game.orb.pulse += 0.08;
+                const pulseScale = 1 + Math.sin(game.orb.pulse) * 0.14;
+                const ox = (game.orb.x + 0.5) * cs;
+                const oy = (game.orb.y + 0.5) * cs;
+                const baseRadius = cs * (game.orb.isBonus ? 0.34 : 0.28) * pulseScale;
+                const orbColor = game.orb.isBonus ? COLORS.orbBonus : COLORS.orbPrimary;
+
+                ctx.save();
+                ctx.shadowColor = orbColor;
+                ctx.shadowBlur = game.orb.isBonus ? 22 : 15;
+
+                // Rippling halo ring for bonus stars
+                if (game.orb.isBonus) {
+                    const tNow = performance.now();
+                    const ringProgress = (tNow % 1200) / 1200;
+                    const ringR = baseRadius + ringProgress * cs * 0.45;
+                    ctx.strokeStyle = `rgba(253, 224, 71, ${(1 - ringProgress) * 0.65})`;
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(ox, oy, ringR, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+
+                ctx.fillStyle = orbColor;
+                ctx.beginPath();
+                ctx.arc(ox, oy, baseRadius, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Bright inner core
+                ctx.fillStyle = '#ffffff';
+                ctx.globalAlpha = 0.75;
+                ctx.beginPath();
+                ctx.arc(ox, oy, baseRadius * 0.38, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // Draw Snake with smooth interpolation between ticks
+            const total = game.snake.length;
+            for (let i = total - 1; i >= 0; i--) {
+                const curr = game.snake[i];
+                const prev = game.prevSnake[i] || curr;
+
+                // Prevent interpolating across screen wrap boundaries
+                let drawX = curr.x;
+                let drawY = curr.y;
+                if (Math.abs(curr.x - prev.x) <= 1 && Math.abs(curr.y - prev.y) <= 1) {
+                    drawX = lerp(prev.x, curr.x, alpha);
+                    drawY = lerp(prev.y, curr.y, alpha);
+                }
+
+                const t = total > 1 ? i / (total - 1) : 0;
+                const theme = NEON_THEMES[game.neonType] || NEON_THEMES.rainbow;
+                const segColor = theme.segmentColor(i, i === 0);
+                const pad = cs * (i === 0 ? 0.07 : 0.12);
+                const segSize = cs - pad * 2;
+                const px = drawX * cs + pad;
+                const py = drawY * cs + pad;
+
+                ctx.save();
+                if (i === 0) {
+                    ctx.shadowColor = segColor;
+                    ctx.shadowBlur = 18;
+                }
+                ctx.fillStyle = segColor;
+                drawRoundedRect(px, py, segSize, segSize, segSize * 0.36);
+                ctx.fill();
+
+                // Cute friendly eyes on the snake head pointing in movement direction
+                if (i === 0) {
+                    ctx.shadowBlur = 0;
+                    const cx = px + segSize / 2;
+                    const cy = py + segSize / 2;
+                    const eyeOffset = segSize * 0.22;
+                    const fwd = segSize * 0.16;
+                    const dx = game.dir.x;
+                    const dy = game.dir.y;
+
+                    const e1x = cx + dx * fwd - dy * eyeOffset;
+                    const e1y = cy + dy * fwd + dx * eyeOffset;
+                    const e2x = cx + dx * fwd + dy * eyeOffset;
+                    const e2y = cy + dy * fwd - dx * eyeOffset;
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(e1x, e1y, segSize * 0.14, 0, Math.PI * 2);
+                    ctx.arc(e2x, e2y, segSize * 0.14, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = '#0f172a';
+                    ctx.beginPath();
+                    ctx.arc(e1x + dx * 1.2, e1y + dy * 1.2, segSize * 0.07, 0, Math.PI * 2);
+                    ctx.arc(e2x + dx * 1.2, e2y + dy * 1.2, segSize * 0.07, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Tiny happy smile
+                    ctx.strokeStyle = 'rgba(15, 23, 42, 0.75)';
+                    ctx.lineWidth = 1.6;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.arc(cx + dx * (segSize * 0.05), cy + dy * (segSize * 0.05), segSize * 0.14, 0.25 * Math.PI, 0.75 * Math.PI);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+
+            // Draw Particles
+            for (let i = game.particles.length - 1; i >= 0; i--) {
+                const p = game.particles[i];
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, p.alpha);
+                ctx.fillStyle = p.color;
+                ctx.shadowColor = p.color;
+                ctx.shadowBlur = 8;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vx *= 0.96;
+                p.vy *= 0.96;
+                p.alpha -= p.decay;
+                if (p.alpha <= 0) {
+                    game.particles.splice(i, 1);
+                }
+            }
+
+            // Draw Floating Texts
+            for (let i = game.floatingTexts.length - 1; i >= 0; i--) {
+                const ft = game.floatingTexts[i];
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, ft.alpha);
+                ctx.font = 'bold 13px "JetBrains Mono", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = ft.color;
+                ctx.shadowColor = ft.color;
+                ctx.shadowBlur = 8;
+                ctx.fillText(ft.text, ft.x, ft.y);
+                ctx.restore();
+
+                ft.y += ft.vy;
+                ft.alpha -= 0.022;
+                if (ft.alpha <= 0) {
+                    game.floatingTexts.splice(i, 1);
+                }
+            }
+
+            ctx.restore();
+        }
+
+        // --- Animation Loop ---
+        function animate(timestamp) {
+            if (!game.lastFrameTime) {
+                game.lastFrameTime = timestamp;
+            }
+            const dt = Math.min(timestamp - game.lastFrameTime, 100);
+            game.lastFrameTime = timestamp;
+
+            if (game.status === 'playing') {
+                if (game.wallMode === 'laser') {
+                    game.laserTimer += dt;
+                    if (game.laserTimer >= 5000) {
+                        game.laserTimer = 0;
+                        game.laserSafe = !game.laserSafe;
+                    }
+                }
+                game.stepAccumulator += dt;
+                while (game.stepAccumulator >= game.stepInterval) {
+                    game.stepAccumulator -= game.stepInterval;
+                    step();
+                    if (game.status !== 'playing') break;
+                }
+                const alpha = Math.min(1, game.stepAccumulator / game.stepInterval);
+                render(alpha);
+            } else {
+                render(1);
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        // --- Button & Start Listeners ---
+        btnBack.addEventListener('click', () => {
+            audio.click();
+            if (game.status === 'gameover') {
+                game.status = 'idle';
+                game.setupStep = 1;
+                btnBack.textContent = 'Back';
+                overlayBadge.textContent = "Let's Play!";
+                overlayBadge.className = 'px-3 py-1 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-300 text-[11px] font-semibold uppercase tracking-widest mb-3';
+                overlayTitle.textContent = 'Neon Drift';
+                overlaySubtitle.innerHTML = 'Use your <span class="text-cyan-300 font-semibold">Arrow Keys</span> to gobble up glowing stars! Watch out for the walls and your tail.';
+                overlayStats.classList.add('hidden');
+                if (overlayLeaderboard) overlayLeaderboard.classList.add('hidden');
+                updateWizardUI();
+                return;
+            }
+            if (game.setupStep > 1) {
+                game.setupStep -= 1;
+                updateWizardUI();
+            }
+        });
+
+        btnStart.addEventListener('click', () => {
+            if (game.status === 'paused') {
+                togglePause();
+            } else if (game.status === 'idle' && game.setupStep < 3) {
+                audio.click();
+                game.setupStep += 1;
+                updateWizardUI();
+            } else {
+                btnBack.textContent = 'Back';
+                startGame();
+            }
+            canvas.focus({ preventScroll: true });
+        });
+
+        // --- Visual Arrow Key Indicator Feedback ---
+        function setKeyIndicator(dirName, active) {
+            const btn = document.querySelector(`[data-dir="${dirName}"]`);
+            if (!btn) return;
+            if (active) {
+                btn.classList.add('key-active');
+            } else {
+                btn.classList.remove('key-active');
+            }
+        }
+
+        function flashKeyIndicator(dirName) {
+            setKeyIndicator(dirName, true);
+            setTimeout(() => setKeyIndicator(dirName, false), 140);
+        }
+
+        // Focus canvas on click so keyboard input always feels snappy
+        canvas.addEventListener('click', () => {
+            canvas.focus({ preventScroll: true });
+        });
+
+        // On-screen D-Pad buttons
+        document.querySelectorAll('[data-dir]').forEach(btn => {
+            const handleDir = (e) => {
+                e.preventDefault();
+                const d = btn.dataset.dir;
+                flashKeyIndicator(d);
+                const dirMap = {
+                    up: { x: 0, y: -1 },
+                    down: { x: 0, y: 1 },
+                    left: { x: -1, y: 0 },
+                    right: { x: 1, y: 0 }
+                };
+                const vec = dirMap[d];
+                if (!vec) return;
+
+                if (game.status === 'idle' || game.status === 'gameover') {
+                    startGame();
+                    queueDirection(vec);
+                } else if (game.status === 'paused') {
+                    togglePause();
+                    queueDirection(vec);
+                } else {
+                    queueDirection(vec);
+                }
+                canvas.focus({ preventScroll: true });
+            };
+            btn.addEventListener('click', handleDir);
+            btn.addEventListener('touchstart', handleDir, { passive: false });
+        });
+
+        // Global keyboard controls with { passive: false } so arrows never scroll the page
+        window.addEventListener('keydown', (e) => {
+            if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) {
+                return;
+            }
+            // Ignore game shortcuts while splash screen or player name modal is still open
+            if (document.getElementById('splash-screen')) return;
+            if (nameModal && !nameModal.classList.contains('pointer-events-none')) return;
+
+            const arrowKeys = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+            if (arrowKeys.includes(e.code) || arrowKeys.includes(e.key) || e.code === 'Space') {
+                e.preventDefault();
+            }
+
+            if (e.code === 'Space' || e.code === 'Enter' || e.key === 'p' || e.key === 'P') {
+                if (game.status === 'playing' || game.status === 'paused') {
+                    if (e.code === 'Space' || e.key === 'p' || e.key === 'P') {
+                        togglePause();
+                    }
+                } else {
+                    startGame();
+                }
+                return;
+            }
+
+            const keyToDir = {
+                ArrowUp: { name: 'up', vec: { x: 0, y: -1 } },
+                w: { name: 'up', vec: { x: 0, y: -1 } },
+                W: { name: 'up', vec: { x: 0, y: -1 } },
+                ArrowDown: { name: 'down', vec: { x: 0, y: 1 } },
+                s: { name: 'down', vec: { x: 0, y: 1 } },
+                S: { name: 'down', vec: { x: 0, y: 1 } },
+                ArrowLeft: { name: 'left', vec: { x: -1, y: 0 } },
+                a: { name: 'left', vec: { x: -1, y: 0 } },
+                A: { name: 'left', vec: { x: -1, y: 0 } },
+                ArrowRight: { name: 'right', vec: { x: 1, y: 0 } },
+                d: { name: 'right', vec: { x: 1, y: 0 } },
+                D: { name: 'right', vec: { x: 1, y: 0 } },
+            };
+
+            const mapped = keyToDir[e.code] || keyToDir[e.key];
+            if (!mapped) return;
+
+            setKeyIndicator(mapped.name, true);
+
+            if (game.status === 'idle' || game.status === 'gameover') {
+                startGame();
+                queueDirection(mapped.vec);
+            } else if (game.status === 'paused') {
+                togglePause();
+                queueDirection(mapped.vec);
+            } else {
+                queueDirection(mapped.vec);
+            }
+        }, { passive: false });
+
+        window.addEventListener('keyup', (e) => {
+            const keyToName = {
+                ArrowUp: 'up', w: 'up', W: 'up',
+                ArrowDown: 'down', s: 'down', S: 'down',
+                ArrowLeft: 'left', a: 'left', A: 'left',
+                ArrowRight: 'right', d: 'right', D: 'right',
+            };
+            const name = keyToName[e.code] || keyToName[e.key];
+            if (name) {
+                setKeyIndicator(name, false);
+            }
+        });
+
+        btnPause.addEventListener('click', togglePause);
+
+        if (btnLeaderboard && leaderboardModal && btnCloseLeaderboard) {
+            btnLeaderboard.addEventListener('click', () => {
+                audio.click();
+                renderLeaderboardList(modalLeaderboardList, loadLeaderboard());
+                leaderboardModal.classList.remove('opacity-0', 'pointer-events-none');
+            });
+            btnCloseLeaderboard.addEventListener('click', () => {
+                audio.click();
+                leaderboardModal.classList.add('opacity-0', 'pointer-events-none');
+            });
+            leaderboardModal.addEventListener('click', (e) => {
+                if (e.target === leaderboardModal) {
+                    leaderboardModal.classList.add('opacity-0', 'pointer-events-none');
+                }
+            });
+        }
+
+        btnSound.addEventListener('click', () => {
+            audio.enabled = !audio.enabled;
+            if (audio.enabled) {
+                audio.init();
+                audio.click();
+                iconSoundOn.classList.remove('hidden');
+                iconSoundOff.classList.add('hidden');
+                if (game.status === 'playing') {
+                    audio.startMusic();
+                }
+            } else {
+                audio.stopMusic();
+                iconSoundOn.classList.add('hidden');
+                iconSoundOff.classList.remove('hidden');
+            }
+        });
+
+        btnMode.addEventListener('click', () => {
+            const idx = WALL_MODE_KEYS.indexOf(game.wallMode);
+            const nextMode = WALL_MODE_KEYS[(idx + 1) % WALL_MODE_KEYS.length];
+            game.wallMode = nextMode;
+            game.wrapWalls = nextMode === 'wrap';
+            try {
+                localStorage.setItem(STORAGE_KEY_MODE, game.wallMode);
+            } catch (e) {}
+            updateModeUI();
+            audio.click();
+        });
+
+        // Overlay Wall Mode & Difficulty selector buttons
+        document.querySelectorAll('.wall-opt').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const mode = btn.dataset.wall;
+                if (!WALL_MODES[mode]) return;
+                game.wallMode = mode;
+                game.wrapWalls = mode === 'wrap';
+                try {
+                    localStorage.setItem(STORAGE_KEY_MODE, game.wallMode);
+                } catch (e) {}
+                updateModeUI();
+                audio.click();
+            });
+        });
+
+        document.querySelectorAll('.diff-opt').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const d = btn.dataset.diff;
+                if (!DIFFICULTIES[d]) return;
+                game.difficulty = d;
+                try {
+                    localStorage.setItem(STORAGE_KEY_DIFF, d);
+                } catch (e) {}
+                updateDifficultyUI();
+                game.stepInterval = DIFFICULTIES[d].baseInterval;
+                updateStatsUI();
+                audio.click();
+            });
+        });
+
+        document.querySelectorAll('.neon-opt').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const n = btn.dataset.neon;
+                if (!NEON_THEMES[n]) return;
+                game.neonType = n;
+                try {
+                    localStorage.setItem(STORAGE_KEY_NEON, n);
+                } catch (e) {}
+                updateNeonUI();
+                render(1);
+                audio.click();
+            });
+        });
+        // Touch swipe controls on the canvas
+        let touchStartX = 0;
+        let touchStartY = 0;
+
+        canvas.addEventListener('touchstart', (e) => {
+            const t = e.touches[0];
+            touchStartX = t.clientX;
+            touchStartY = t.clientY;
+        }, { passive: true });
+
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+        }, { passive: false });
+
+        canvas.addEventListener('touchend', (e) => {
+            const t = e.changedTouches[0];
+            const dx = t.clientX - touchStartX;
+            const dy = t.clientY - touchStartY;
+            const minSwipe = 22;
+
+            if (Math.abs(dx) < minSwipe && Math.abs(dy) < minSwipe) return;
+
+            if (Math.abs(dx) > Math.abs(dy)) {
+                queueDirection(dx > 0 ? { x: 1, y: 0 } : { x: -1, y: 0 });
+            } else {
+                queueDirection(dy > 0 ? { x: 0, y: 1 } : { x: 0, y: -1 });
+            }
+        }, { passive: true });
+
+        window.addEventListener('resize', resizeCanvas);
+
+        // Start on window load
+        window.onload = function () {
+            loadPreferences();
+            resetGame();
+            resizeCanvas();
+            updateWizardUI();
+            if (audio.enabled) {
+                iconSoundOn.classList.remove('hidden');
+                iconSoundOff.classList.add('hidden');
+            }
+            canvas.focus({ preventScroll: true });
+            requestAnimationFrame(animate);
+
+            // --- Cinematic Opening Splash Controller ---
+            const splash = document.getElementById('splash-screen');
+            const splashBar = document.getElementById('splash-bar');
+            const splashStatus = document.getElementById('splash-status');
+            if (splash && splashBar && splashStatus) {
+                let dismissed = false;
+                let progress = 0;
+                const messages = [
+                    'Booting Arcade Engine...',
+                    'Tuning Nature Soundscape...',
+                    'Polishing Neon Trails...',
+                    'Ready to Drift!'
+                ];
+
+                const dismissSplash = () => {
+                    if (dismissed) return;
+                    dismissed = true;
+                    clearInterval(loadTimer);
+                    splash.classList.add('opacity-0', 'pointer-events-none');
+                    setTimeout(() => {
+                        splash.remove();
+                        if (nameModal && playerNameInput) {
+                            playerNameInput.value = game.playerName || '';
+                            nameModal.classList.remove('opacity-0', 'pointer-events-none');
+                            playerNameInput.focus();
+                        } else {
+                            canvas.focus({ preventScroll: true });
+                        }
+                    }, 520);
+                };
+
+                const loadTimer = setInterval(() => {
+                    progress = Math.min(100, progress + 2);
+                    splashBar.style.width = `${progress}%`;
+                    const msgIdx = Math.min(
+                        messages.length - 1,
+                        Math.floor((progress / 100) * messages.length)
+                    );
+                    splashStatus.textContent = messages[msgIdx];
+                    if (progress >= 100) {
+                        clearInterval(loadTimer);
+                        setTimeout(dismissSplash, 200);
+                    }
+                }, 96);
+
+                splash.addEventListener('click', dismissSplash);
+                window.addEventListener('keydown', dismissSplash, { once: true });
+            }
+
+            if (nameForm && nameModal && playerNameInput) {
+                nameForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const cleaned = playerNameInput.value.trim() || 'Player';
+                    game.playerName = cleaned;
+                    try {
+                        localStorage.setItem(STORAGE_KEY_NAME, cleaned);
+                    } catch (err) {}
+                    audio.click();
+                    updatePlayerNameUI();
+                    nameModal.classList.add('opacity-0', 'pointer-events-none');
+                    setTimeout(() => {
+                        canvas.focus({ preventScroll: true });
+                    }, 300);
+                });
+            }
+        };
+    </script>
+</body>
+</html>
